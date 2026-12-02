@@ -33,6 +33,17 @@ class WalletService
         ];
     }
 
+
+    public function lockWallet(int $userId, string $userType): Wallet
+{
+    $this->getWallet($userId, $userType); // creates the row if it doesn't exist
+
+    return Wallet::where('user_id', $userId)
+        ->where('user_type', $userType)
+        ->lockForUpdate()
+        ->first();
+}
+
     public function credit(
         int $userId,
         float $amount,

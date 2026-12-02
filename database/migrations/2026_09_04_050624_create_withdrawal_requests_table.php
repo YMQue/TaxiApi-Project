@@ -14,16 +14,17 @@ return new class extends Migration
         Schema::create('withdrawal_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('driver_id')->constrained('drivers')->onDelete('cascade');
-            $table->float('amount');
+            $table->decimal('amount', 10, 2);
+            $table->string('method')->nullable();
             $table->string('bank_name');
             $table->string('account_number');
             $table->string('iban')->nullable();
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->enum('status', ['pending', 'approved', 'rejected','cancelled'])->default('pending');
             $table->text('admin_note')->nullable();
             
            
 
-            $table->timestamp('processed_at')->useCurrent();
+            $table->timestamp('processed_at')->nullable();
             $table->timestamps();
 
 

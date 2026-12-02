@@ -87,38 +87,38 @@ Route::middleware('admin.permission:manage_promos')->group(function () {
 });
     });
 
-    Route::middleware('admin.role:super')->group(function () {
-    Route::get('pricing-rules', [PricingRuleController::class, 'index']);
-    Route::post('pricing-rules', [PricingRuleController::class, 'store']);
-    Route::put('pricing-rules/{pricingRule}', [PricingRuleController::class, 'update'])->whereNumber('pricingRule');
-    Route::delete('pricing-rules/{pricingRule}', [PricingRuleController::class, 'destroy'])->whereNumber('pricingRule');
-});
+    //---------Super admin only
+        Route::middleware('admin.role:super')->group(function () {
+            Route::get('pricing-rules', [PricingRuleController::class, 'index']);
+            Route::post('pricing-rules', [PricingRuleController::class, 'store']);
+            Route::put('pricing-rules/{pricingRule}', [PricingRuleController::class, 'update'])->whereNumber('pricingRule');
+            Route::delete('pricing-rules/{pricingRule}', [PricingRuleController::class, 'destroy'])->whereNumber('pricingRule');
 
+            Route::get('admins', [AdminController::class, 'index']);
+            Route::post('admins', [AdminController::class, 'store']);
+            Route::put('admins/{admin}', [AdminController::class, 'update'])->whereNumber('admin');
+            Route::delete('admins/{admin}', [AdminController::class, 'destroy'])->whereNumber('admin');
 
-Route::middleware('admin.role:super')->group(function () {
-    Route::get('admins', [AdminController::class, 'index']);
-    Route::post('admins', [AdminController::class, 'store']);
-    Route::put('admins/{admin}', [AdminController::class, 'update'])->whereNumber('admin');
-    Route::delete('admins/{admin}', [AdminController::class, 'destroy'])->whereNumber('admin');
-    
+            Route::get('car-types', [CartypeController::class, 'index']);
+            Route::post('car-types', [CartypeController::class, 'store']);
+            Route::put('car-types/{carType}', [CartypeController::class, 'update'])->whereNumber('carType');
+            Route::delete('car-types/{carType}', [CartypeController::class, 'destroy'])->whereNumber('carType');
+        });
 
-    //------------Car Types Routes
+        //---------Reports
+        Route::prefix('reports')->group(function () {
+            Route::middleware('admin.permission:view_revenue_reports')->group(function () {
+                Route::get('revenue', [ReportController::class, 'revenue']);
+            });
 
-    Route::get('car-types', [CartypeController::class, 'index']);
-    Route::post('car-types', [CartypeController::class, 'store']);
-    Route::put('car-types/{carType}', [CartypeController::class, 'update'])->whereNumber('carType');
-    Route::delete('car-types/{carType}', [CartypeController::class, 'destroy'])->whereNumber('carType');
-});
-
-//---------------Reports
-Route::prefix('reports')->group(function () {
-    Route::get('revenue', [ReportController::class, 'revenue']);
-    Route::get('rides',   [ReportController::class, 'rides']);
-    Route::get('drivers', [ReportController::class, 'drivers']);
-    Route::get('riders',  [ReportController::class, 'riders']);
-    Route::get('drivers/{driver}/transactions', [ReportController::class, 'driverTransactions']);
-    Route::get('riders/{rider}/transactions',   [ReportController::class, 'riderTransactions']);
-});
+            Route::middleware('admin.permission:view_reports')->group(function () {
+                Route::get('rides', [ReportController::class, 'rides']);
+                Route::get('drivers', [ReportController::class, 'drivers']);
+                Route::get('riders', [ReportController::class, 'riders']);
+                Route::get('drivers/{driver}/transactions', [ReportController::class, 'driverTransactions'])->whereNumber('driver');
+                Route::get('riders/{rider}/transactions', [ReportController::class, 'riderTransactions'])->whereNumber('rider');
+            });
+        });
 
 Route::get('permissions', fn () => response()->json([
         'success' => true,

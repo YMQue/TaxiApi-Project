@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('promo_code_usages', function (Blueprint $table) {
              $table->id();
-        $table->foreignId('promo_code_id')->constrained()->cascadeOnDelete();
-        $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-        $table->foreignId('ride_id')->constrained()->cascadeOnDelete();
+        $table->foreignId('promo_code_id')->constrained('promo_codes')->cascadeOnDelete();
+        $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+        $table->foreignId('ride_id')->constrained('rides')->cascadeOnDelete();
         $table->decimal('discount_amount', 10, 2);
         $table->timestamp('used_at')->useCurrent();
 

@@ -29,11 +29,7 @@ return [
     'view_reports',         // rides, drivers, riders reports
     'view_revenue_reports', // revenue and commission
 
-    //Promos
-    'view_promos',
-    'manage_promos',
 
-    //Car_types
-    'manage_car_types'
+    
     
 ];

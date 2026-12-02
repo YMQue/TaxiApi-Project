@@ -15,11 +15,12 @@ return new class extends Migration
             $table->id();
             $table->enum('type',['Economy' , 'Comfort' , 'XL']);
             $table->string('icon')->nullable();
-            $table->float('base_fare')->nullable();
-            $table->float('per_km')->nullable();
-            $table->float('per_minute')->nullable();
-            $table->float('min_fare')->nullable();
+            $table->decimal('base_fare', 10, 2)->nullable();
+            $table->decimal('per_km', 10, 2)->nullable();
+            $table->decimal('per_minute', 10, 2)->nullable();
+            $table->decimal('min_fare', 10, 2)->nullable();            
             $table->float('capacity')->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
     }

@@ -15,12 +15,14 @@ class WithdrawalRequest extends Model
         'iban',
         'status',
         'admin_note',
+        'method',
         'processed_at',
     ];
  
     protected $casts = [
         'amount' => 'decimal:2',
         'processed_at' => 'datetime',
+        
     ];
  
     public function user(): BelongsTo
@@ -36,6 +38,6 @@ class WithdrawalRequest extends Model
 
     public function walletTransactions()
 {
-    return $this->morphMany(WalletTranactions::class, 'reference');
+    return $this->morphMany(WalletTransaction::class, 'reference');
 }
 }

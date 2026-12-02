@@ -27,7 +27,8 @@ Route::middleware(['auth:sanctum', 'role:driver'])->prefix('driver')->group(func
         Route::get('/', 'wallet');
         Route::get('transactions', 'transactions');
         Route::post('withdraw', 'withdraw');
+        Route::post('cancel-withdrawal/{id}', 'cancelWithdrawal');
         Route::get('withdraw-status', 'withdraw_status');
-    });
+         });
     
 });

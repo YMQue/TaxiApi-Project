@@ -61,7 +61,7 @@ class WalletRepository implements WalletRepositoryInterface
             throw new BusinessRuleException('This top-up request has already been processed.', 409);
         }
 
-        $this->walletService->credit($topup->user_id, (float) $topup->amount, 'rider', 'Wallet top-up', $topup);
+        $this->walletService->credit($topup->user_id,  $topup->amount, 'rider', 'Wallet top-up', $topup);
 
         $topup->update(['status' => 'approved', 'admin_note' => $note]);
 
@@ -154,18 +154,11 @@ public function approveWithdrawl(int $id, ?string $note = null): WithdrawalReque
             throw new BusinessRuleException('This withdrawal request has already been processed.', 409);
         }
 
-         $this->walletService->debit(
-                    $Withdrawl->driver->user_id,
-                    (float) $Withdrawl->amount,
-                    'driver',
-                    'Wallet Withdrawl',
-                    $Withdrawl
-                );
-        
-
         $Withdrawl->update([
             'status'     => 'approved',
             'admin_note' => $note,
+            'processed_at' => now(),
+
         ]);
 
         return $Withdrawl->load('driver.user');
@@ -191,9 +184,20 @@ public function rejectWithdrawl(int $id, string $note): WithdrawalRequest
            throw new BusinessRuleException('This withdrawal request has already been processed.', 409);
         }
 
+        $this->walletService->credit(
+        $Withdrawl->driver->user_id,
+         $Withdrawl->amount,
+        'driver',
+        "Refund for rejected withdrawal #{$Withdrawl->id}",
+        $Withdrawl,
+        'withdrawal_refund',
+    );
+
         $Withdrawl->update([
             'status'     => 'rejected',
             'admin_note' => $note,
+            'processed_at' => now(),
+
         ]);
 
         return $Withdrawl->load('driver.user');
@@ -214,7 +218,7 @@ public function manualAdjust(
     int $userId,
     string $userType,
     string $type,
-    float $amount,
+     $amount,
     string $reason,
     int $adminId
 ): void {

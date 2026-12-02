@@ -3,7 +3,7 @@
 namespace App\Helpers;
 
 
-use App\Models\Settings;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 
 class SettingsHelper
@@ -12,7 +12,7 @@ class SettingsHelper
     {
         $settings = Cache::get('app_settings');
         if (is_null($settings)) {
-            $settings = Settings::pluck('value', 'key')->toArray();
+            $settings = Setting::pluck('value', 'key')->toArray();
             Cache::forever('app_settings', $settings);
         }
         return $settings[$key] ?? $default;
@@ -20,7 +20,7 @@ class SettingsHelper
 
     public static function set($key, $value)
     {
-        $updated = Settings::updateOrCreate(
+        $updated = Setting::updateOrCreate(
             ['key' => $key],
             ['value' => (string) $value]
         );

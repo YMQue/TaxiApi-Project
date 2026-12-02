@@ -20,7 +20,7 @@ class WalletTransactionResource extends JsonResource
             'id' =>$this->id,
             'direction' =>$this->type,
             'operation_type' => $meta['reference_type'] ?? $this->fallbackOperationType(),
-            'amount' => (float) $this->amount,
+            'amount' =>  $this->amount,
             'confirmed' => (bool) $this->confirmed,
             'description' => $meta['description'] ?? null,
             'reference_id' => $meta['reference_id'] ?? null,

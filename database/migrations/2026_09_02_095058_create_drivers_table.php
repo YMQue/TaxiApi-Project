@@ -13,14 +13,15 @@ return new class extends Migration
     {
         Schema::create('drivers', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('car_type_id')->constrained('car_types')->cascadeOnDelete();
+            $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
+            $table->foreignId('car_type_id')->constrained('car_types')->restrictOnDelete();
             $table->string('license_number')->unique();
             $table->string('plate_number')->unique();
             $table->boolean('is_online')->default(false);
             $table->decimal('current_lat', 10, 8)->nullable();
             $table->decimal('current_lng', 11, 8)->nullable();
-            $table->enum('rate',['1','2','3','4','5'])->default('5');
+            $table->decimal('bearing', 5, 2)->nullable();
+            $table->decimal('rate',3,2)->nullable();
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->timestamps();
         });

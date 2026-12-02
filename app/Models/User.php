@@ -23,6 +23,7 @@ use Laravel\Sanctum\HasApiTokens;
     'wallet_balance',
     'status',
     'avatar',
+    'is_driver',
 ])]
 #[Hidden(['remember_token', 'deleted_at',])]
 class User extends Authenticatable
@@ -39,6 +40,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'is_driver' => 'boolean',
         ];
     }
     // ================= Relationships =================

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,6 +19,13 @@ class RoleMiddleware
                 'message' => 'not allowed for you',
             ], 401);
         }
+
+        if (!$user instanceof User) {
+            return response()->json([
+                'success' => false,
+                'message' => 'you dont have the right role',
+            ], 403);
+        }
  
         foreach ($roles as $role) {
             if ($this->userHasRole($user, $role)) {
@@ -31,7 +39,7 @@ class RoleMiddleware
         ], 403);
     }
  
-    private function userHasRole($user, string $role): bool
+    private function userHasRole(User $user, string $role): bool
     {
         return match ($role) {
             'driver' => $user->isDriver(),

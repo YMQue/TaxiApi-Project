@@ -17,7 +17,7 @@ class PromoController extends Controller
             $result = $this->service->validate(
                 $request->code,
                 $request->user()->id,
-                (float) $request->fare
+                $request->fare
             );
         } catch (PromoCodeException $e) {
             return response()->json([

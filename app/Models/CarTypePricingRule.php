@@ -12,9 +12,11 @@ class CarTypePricingRule extends Model
     ];
 
     protected $casts = [
-        'base_fare' => 'float', 'per_km' => 'float',
-        'per_minute' => 'float', 'min_fare' => 'float',
-        'is_active' => 'boolean',
+        'base_fare'  => 'decimal:2',
+        'per_km'     => 'decimal:2',
+        'per_minute' => 'decimal:2',
+        'min_fare'   => 'decimal:2',
+        'is_active'  => 'boolean',
     ];
 
     public function carType() { return $this->belongsTo(CarType::class); }

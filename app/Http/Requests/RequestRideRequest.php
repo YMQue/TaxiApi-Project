@@ -21,7 +21,7 @@ class RequestRideRequest extends FormRequest
             'drop_lat'       => 'required|numeric|between:-90,90',
             'drop_lng'       => 'required|numeric|between:-180,180',
             'drop_address'   => 'nullable|string|max:255',
-            'payment_method' => 'nullable|string',
+            'payment_method' => ['required', 'in:cash,wallet'],
             'promo_code' => ['nullable', 'string', 'max:50'],
 
         ];

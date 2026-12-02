@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\SendOtpRequest;
 use App\Http\Requests\VerifyOtpRequest;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Repositories\Contracts\DriverRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\OtpService;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -40,7 +43,11 @@ class AuthController extends Controller
         ], 429);
        }
        $code = $this->otpService->generateOtp($phoneNumber);
-       Log::info('OTP sent to ' . $phoneNumber . ': ' . $code);
+
+      if(app()->isLocal()){ 
+             Log::info('OTP sent to ' . $phoneNumber . ': ' . $code);
+      }
+      
        return response()->json([
             'success' => true,
             'message' => 'OTP sent successfully.',
@@ -82,9 +89,15 @@ class AuthController extends Controller
     public function register(RegisterRequest $request)
     {
         $user = $request->user();
+            DB::transaction(function () use ($request, $user) {
+                $user = User::whereKey($user->id)->lockForUpdate()->first();
+                if ($user->name !== 'User' && $user->name !== null) {
+            throw new BusinessRuleException('Already registered.', 409);
+        }
+
         $this->userRepository->update($user, $request->only(['name', 'email', 'avatar']));
 
-        if($request->is_driver){
+        if($request->boolean('is_driver')){
             
             $this->driverRepository->create([
                 'user_id' => $user->id,
@@ -93,15 +106,19 @@ class AuthController extends Controller
                 'plate_number' => $request->plate_number,
                 'status' => 'pending',
             ]);
+             $user->update(['is_driver' => true]);
+
             
         }
-        
+    });
+            $user = $user->fresh('driver');
+
         return response()->json([
             'success' => true,
             'message' => 'User registered successfully.',
             'data' => [
-                'user' =>$user->fresh(),
-                'role' =>$request->boolean('is_driver') ? 'driver' : 'rider',
+                'user' => $user,
+                'role' => $user->driver ? 'driver' : 'rider',
             ]
         ], 200);
         

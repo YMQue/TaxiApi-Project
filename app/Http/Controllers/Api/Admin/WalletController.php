@@ -83,7 +83,7 @@ class WalletController extends Controller
             (int) $data['user_id'],
             $data['user_type'],
             $data['type'],
-            (float) $data['amount'],
+            $data['amount'],
             $data['reason'],
             $request->user()->id,
         );

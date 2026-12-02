@@ -17,10 +17,10 @@ return new class extends Migration
             $table->string('name')->nullable();            // e.g. "Morning rush"
             $table->time('start_time');
             $table->time('end_time');                      // may be earlier than start_time (e.g. 22:00 → 02:00)
-            $table->decimal('base_fare', 8, 2)->nullable();
-            $table->decimal('per_km', 8, 2)->nullable();
-            $table->decimal('per_minute', 8, 2)->nullable();
-            $table->decimal('min_fare', 8, 2)->nullable();
+            $table->decimal('base_fare', 10, 2)->nullable();
+            $table->decimal('per_km', 10, 2)->nullable();
+            $table->decimal('per_minute', 10, 2)->nullable();
+            $table->decimal('min_fare', 10, 2)->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

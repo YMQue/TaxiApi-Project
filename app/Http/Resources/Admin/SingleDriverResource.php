@@ -37,7 +37,7 @@ class SingleDriverResource extends JsonResource
             'created_at'     => $this->created_at,
 
             'earnings' => $this->whenCounted('rides', fn () => [
-                'total_earnings' => (float) ($this->total_earnings ?? 0),
+                'total_earnings' =>  ($this->total_earnings ?? 0),
             ]),
 
             'rides_summary' => $this->whenCounted('rides', fn () => [

@@ -2,6 +2,13 @@
 
 namespace App\Http\Controllers\Api\Driver;
 
+use App\Actions\Rides\AcceptRide;
+use App\Actions\Rides\CancelRide;
+use App\Actions\Rides\CompleteRide;
+use App\Actions\Rides\MarkArrived;
+use App\Actions\Rides\RateRide;
+use App\Actions\Rides\RejectRide;
+use App\Actions\Rides\StartRide;
 use App\Events\DriverArrived;
 use App\Events\DriverLocationUpdated;
 use App\Events\RideAccepted;
@@ -14,8 +21,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Driver\AcceptedRideResource;
 use App\Jobs\SearchForDriver;
 use App\Repositories\Contracts\DriverRepositoryInterface;
-use App\Repositories\Contracts\RideRepositoryInterface;
-use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,9 +29,7 @@ class DriverController extends Controller
     use ApiResponse;
 
     public function __construct(
-        private RideRepositoryInterface $rides,
         private DriverRepositoryInterface $drivers,
-        private WalletService $wallet
     ) {}
 
     public function status(Request $request): JsonResponse
@@ -72,63 +75,54 @@ class DriverController extends Controller
         ]);
     }
 
-    public function accept(int $id, Request $request): JsonResponse
+    public function accept(int $id, Request $request, AcceptRide $acceptRide): JsonResponse
     {
-        $driver = $request->user()->driver;
-
-        $ride = $this->rides->acceptRide($id, $driver->id);
+        $ride = $acceptRide->execute($id, $request->user()->driver->id);
 
         broadcast(new RideAccepted($ride));
 
         return $this->success('Ride accepted', new AcceptedRideResource($ride));
-
     }
 
-    public function reject(int $id, Request $request): JsonResponse
+    public function reject(int $id, Request $request, RejectRide $rejectRide): JsonResponse
     {
-        $driver = $request->user()->driver;
-
-        $this->rides->rejectRide($id, $driver->id);
+        $rejectRide->execute($id, $request->user()->driver->id);
 
         SearchForDriver::dispatch($id);
 
         return $this->success('Driver rejected. Searching again.');
     }
 
-    public function arrived(int $id, Request $request): JsonResponse
+    public function arrived(int $id, Request $request, MarkArrived $markArrived): JsonResponse
     {
         $driver = $request->user()->driver;
 
-        $ride = $this->rides->markArrived($id, $driver->id);
+        $ride = $markArrived->execute($id, $driver->id);
 
         broadcast(new DriverArrived($ride, $driver));
 
         return $this->success('Arrived');
     }
 
-    public function start(int $id, Request $request): JsonResponse
+    public function start(int $id, Request $request, StartRide $startRide): JsonResponse
     {
-        $driver = $request->user()->driver;
-
-        $ride = $this->rides->startRide($id, $driver->id);
+        $ride = $startRide->execute($id, $request->user()->driver->id);
 
         broadcast(new RideStarted($ride));
 
         return $this->success('Starting ride');
     }
 
-    public function complete(int $id, Request $request): JsonResponse
+    public function complete(int $id, Request $request, CompleteRide $completeRide): JsonResponse
     {
-        $driver = $request->user()->driver;
-
-        $ride = $this->rides->completeRide($id, $driver->id);
+        $ride = $completeRide->execute($id, $request->user()->driver->id);
 
         broadcast(new RideCompleted($ride));
 
         return $this->success('Ride completed', $ride);
     }
 
-    public function rate(Request $request, int $id): JsonResponse
+    public function rate(Request $request, int $id, RateRide $rateRide): JsonResponse
     {
         $data = $request->validate([
             'driver_rating'  => ['required', 'integer', 'between:1,5'],
@@ -142,12 +136,12 @@ class DriverController extends Controller
         }
 
         try {
-            $rating = $this->rides->rate(
+            $rating = $rateRide->execute(
                 $id,
                 'driver',
                 $driver->id,
                 $data['driver_rating'],
-                $data['driver_comment'] ?? null
+                $data['driver_comment'] ?? null,
             );
         } catch (RatingException $e) {
             return $this->failure($e->getMessage(), null, $e->getCode() ?: 422);
@@ -161,22 +155,21 @@ class DriverController extends Controller
         ], 201);
     }
 
-    public function cancel(int $id, Request $request): JsonResponse
-{
-    $data = $request->validate([
-        'reason' => ['nullable', 'string', 'max:255'],
-    ]);
+    public function cancel(int $id, Request $request, CancelRide $cancelRide): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
 
-    $ride = $this->rides->cancelRide($id, 'driver', $request->user()->driver->id, $data['reason'] ?? null);
+        $ride = $cancelRide->execute($id, 'driver', $request->user()->driver->id, $data['reason'] ?? null);
 
-    SearchForDriver::dispatch($ride->id);
-    broadcast(new RideCancelled($ride,'driver'));
+        broadcast(new RideCancelled($ride, 'driver'));
 
-    return $this->success(
-        $ride->cancellation_fee > 0
-            ? "Ride cancelled. A fee of {$ride->cancellation_fee} was charged."
-            : 'Ride cancelled',
-        ['id' => $ride->id, 'cancellation_fee' => $ride->cancellation_fee]
-    );
-}
+        return $this->success(
+            $ride->cancellation_fee > 0
+                ? "Ride cancelled. A fee of {$ride->cancellation_fee} was charged."
+                : 'Ride cancelled',
+            ['id' => $ride->id, 'cancellation_fee' => $ride->cancellation_fee]
+        );
+    }
 }

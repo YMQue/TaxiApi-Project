@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RideStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,10 +30,17 @@ class Ride extends Model
         'ended_at',
         'cancelled_at',
         'cancel_reason',
-        'cancel_by',
+        'cancelled_by',
         'promo_code_id',
         'commission_amount',
         'driver_earning',
+        'payment_fallback',
+        'arrived',
+        'accepted_at',
+        'arrived_at',
+         'excluded_drivers', 
+         'cancelled_by', 
+
 
     ];
 
@@ -47,11 +55,16 @@ class Ride extends Model
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'accepted_at'  => 'datetime',
+        'arrived_at'   => 'datetime',
+        'payment_fallback' => 'boolean',
+        'excluded_drivers' => 'array',
+        'status' => RideStatus::class,
     ];
 
     public function rider(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'rider_id');
+        return $this->belongsTo(User::class, 'rider_id')->withTrashed();
     }
 
     public function driver(): BelongsTo
@@ -61,7 +74,7 @@ class Ride extends Model
 
     public function carType(): BelongsTo
     {
-        return $this->belongsTo(CarType::class);
+        return $this->belongsTo(CarType::class)->withTrashed();
     }
     public function statusLogs(): HasMany
     {

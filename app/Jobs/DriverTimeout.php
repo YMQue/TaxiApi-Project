@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\RideStatus;
 use App\Models\ride_status_log;
 use App\Models\Ride;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,12 +28,14 @@ class DriverTimeout implements ShouldQueue
     {
         $ride = Ride::find($this->rideId);
 
-        if (!$ride || $ride->status !== 'searching') {
+        if (!$ride || $ride->status !== RideStatus::Searching) {
             return;
         }
         $excluded = Cache::get("ride:{$ride->id}:excluded_drivers", []);
         $excluded[] = $this->driverId;
         Cache::put("ride:{$ride->id}:excluded_drivers", $excluded, now()->addMinutes(2));
+        Cache::forget("ride:{$ride->id}:offered_driver");
+
 
         ride_status_log::create([
             'ride_id' => $ride->id,

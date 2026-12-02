@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\Rider;
 
+use App\Actions\Rides\CancelRide;
+use App\Actions\Rides\CreateRide;
+use App\Actions\Rides\RateRide;
 use App\Events\RideCancelled;
-use App\Events\RideRequest;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\RatingException;
 use App\Http\Controllers\Concerns\ApiResponse;
@@ -12,6 +14,7 @@ use App\Http\Requests\EstimateRideRequest;
 use App\Http\Requests\RequestRideRequest;
 use App\Jobs\SearchForDriver;
 use App\Repositories\Contracts\RideRepositoryInterface;
+use App\Services\Rides\FareCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,15 +24,16 @@ class RideController extends Controller
 
     public function __construct(private RideRepositoryInterface $rides) {}
 
-    public function estimate(EstimateRideRequest $request): JsonResponse
+     public function estimate(EstimateRideRequest $request, FareCalculator $fares): JsonResponse
     {
-        $estimates = $this->rides->estimateFare($request->validated(), $request->user()->id);
+        $estimates = $fares->estimate($request->validated(), $request->user()->id);
+
         return $this->success('Fare estimates calculated successfully', $estimates);
     }
 
-    public function request(RequestRideRequest $request): JsonResponse
+    public function request(RequestRideRequest $request, CreateRide $createRide): JsonResponse
     {
-        $ride = $this->rides->createRide($request->user()->id, $request->validated());
+        $ride = $createRide->execute($request->user()->id, $request->validated());
 
         SearchForDriver::dispatch($ride->id);
 
@@ -68,7 +72,7 @@ class RideController extends Controller
         ]);
     }
 
-    public function rate(Request $request, int $id): JsonResponse
+     public function rate(Request $request, int $id, RateRide $rateRide): JsonResponse
     {
         $data = $request->validate([
             'rider_rating'  => ['required', 'integer', 'between:1,5'],
@@ -76,7 +80,7 @@ class RideController extends Controller
         ]);
 
         try {
-            $rating = $this->rides->rate(
+            $rating = $rateRide->execute(
                 $id,
                 'rider',
                 $request->user()->id,
@@ -95,21 +99,21 @@ class RideController extends Controller
         ], 201);
     }
 
-    public function cancel(int $id, Request $request): JsonResponse
-{
-    $data = $request->validate([
-        'reason' => ['nullable', 'string', 'max:255'],
-    ]);
+    public function cancel(int $id, Request $request, CancelRide $cancelRide): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
 
-    $ride = $this->rides->cancelRide($id, 'rider', $request->user()->id, $data['reason'] ?? null);
+        $ride = $cancelRide->execute($id, 'rider', $request->user()->id, $data['reason'] ?? null);
 
-    broadcast(new RideCancelled($ride , 'rider',(float) $ride->cancellation_fee));
+        broadcast(new RideCancelled($ride, 'rider', $ride->cancellation_fee));
 
-    return $this->success(
-        $ride->cancellation_fee > 0
-            ? "Ride cancelled. A fee of {$ride->cancellation_fee} was charged."
-            : 'Ride cancelled',
-        ['id' => $ride->id, 'status' => $ride->status, 'cancellation_fee' => $ride->cancellation_fee]
-    );
-}
+        return $this->success(
+            $ride->cancellation_fee > 0
+                ? "Ride cancelled. A fee of {$ride->cancellation_fee} was charged."
+                : 'Ride cancelled',
+            ['id' => $ride->id, 'status' => $ride->status, 'cancellation_fee' => $ride->cancellation_fee]
+        );
+    }
 }

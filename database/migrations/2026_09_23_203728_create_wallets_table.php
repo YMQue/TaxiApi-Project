@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->enum('user_type', ['rider', 'driver', 'admin']);
-            $table->decimal('balance', 12, 2)->default(0);
+            $table->decimal('balance', 10, 2)->default(0);
             $table->string('currency', 3)->default('SAR');
             $table->timestamps();
 

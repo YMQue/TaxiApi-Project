@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WalletTransaction extends Model
 {
+    use SoftDeletes;
      protected $fillable = [
        'wallet_id',
     'type',
@@ -18,6 +20,14 @@ class WalletTransaction extends Model
     'reference_type',
     'reference_id',
     ];
+
+    protected function casts(): array
+{
+    return [
+        'amount' => 'decimal:2',
+        'balance_after' => 'decimal:2',
+    ];
+}
  
     
  

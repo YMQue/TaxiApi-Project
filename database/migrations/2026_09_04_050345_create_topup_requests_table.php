@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('topup_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->float('amount');
+            $table->decimal('amount', 10, 2);
             $table->string('method')->nullable();
             $table->string('payment_ref')->unique()->nullable();
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');

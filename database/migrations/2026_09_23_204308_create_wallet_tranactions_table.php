@@ -16,10 +16,10 @@ return new class extends Migration
     $table->foreignId('wallet_id')->constrained('wallets')->cascadeOnDelete();
     $table->enum('type', ['credit', 'debit']);
     $table->string('category')->nullable(); // topup, ride_payment, ride_earning, commission, withdrawal
-    $table->decimal('amount', 12, 2);
-    $table->decimal('balance_after', 12, 2);
+    $table->decimal('amount', 10, 2);
+    $table->decimal('balance_after', 10, 2);
     $table->string('description')->nullable();
-
+    $table->softDeletes();
     $table->nullableMorphs('reference');
 
     $table->timestamps();

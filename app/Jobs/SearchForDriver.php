@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\RideStatus;
 use App\Events\NoDriverFound;
 use App\Events\RideRequest;
 use App\Jobs\DriverTimeout;
@@ -33,14 +34,16 @@ class SearchForDriver implements ShouldQueue
     {
         $ride = Ride::find($this->rideId);
 
-        if (!$ride || $ride->status !== 'searching') {
+        if (!$ride || $ride->status !== RideStatus::Searching) {
             return;
         }
         $maxAttempts = (int) $settings->get('max_driver_search_attempts', 2);
         $timeout = (int) $settings->get('ride_request_timeout_sec', 30);
         $radius  = (float) $settings->get('driver_search_radius_km', 5);
 
-        $excludedIds = Cache::get("ride:{$ride->id}:excluded_drivers", []);
+        $cachedExcluded = Cache::get("ride:{$ride->id}:excluded_drivers", []);
+        $dbExcluded = $ride->excluded_drivers ?? [];
+        $excludedIds = array_unique(array_merge($cachedExcluded, $dbExcluded));
 
          if (count($excludedIds) >= $maxAttempts) {           //الوصول للحد الأقصى
             $this->noDriverFound($ride);
@@ -84,6 +87,12 @@ class SearchForDriver implements ShouldQueue
             'note'       => "driver_id:{$driver->id}",
         ]);
 
+         Cache::put(
+            "ride:{$ride->id}:offered_driver",
+            $driver->id,
+            now()->addSeconds($timeout + 5)
+        );
+
         broadcast(new RideRequest($ride, $driver));
 
         DriverTimeout::dispatch($ride->id, $driver->id)
@@ -96,7 +105,7 @@ class SearchForDriver implements ShouldQueue
             'status'        => 'cancelled',
             'cancelled_at'  => now(),
             'cancel_reason' => 'No driver found',
-            'cancel_by'     => 'system',
+            'cancelled_by'     => 'system',
         ]);
 
          ride_status_log::create([
@@ -108,6 +117,7 @@ class SearchForDriver implements ShouldQueue
         ]);
 
         Cache::forget("ride:{$ride->id}:excluded_drivers");
+        Cache::forget("ride:{$ride->id}:offered_driver");
 
         broadcast(new NoDriverFound($ride));
     }

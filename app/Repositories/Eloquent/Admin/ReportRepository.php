@@ -65,7 +65,7 @@ public function rides(Carbon $from, Carbon $to, int $perPage, ?string $status = 
 
     $byStatus    = (clone $base)->selectRaw('status, COUNT(*) as count')->groupBy('status')->pluck('count', 'status');
     $cancelledBy = (clone $base)->where('status', 'cancelled')
-        ->selectRaw('cancel_by, COUNT(*) as count')->groupBy('cancel_by')->pluck('count', 'cancel_by');
+        ->selectRaw('cancelled_by, COUNT(*) as count')->groupBy('cancelled_by')->pluck('count', 'cancelled_by');
 
     $total     = $byStatus->sum();
     $completed = $byStatus['completed'] ?? 0;
@@ -82,7 +82,7 @@ public function rides(Carbon $from, Carbon $to, int $perPage, ?string $status = 
             'driver'       => $r->driver?->user?->name,
             'fare'         => $r->final_fare ?? $r->estimated_fare,
             'commission'   => $r->commission_amount,
-            'cancel_by' => $r->cancel_by,
+            'cancelled_by' => $r->cancelled_by,
             'created_at'   => $r->created_at,
         ]);
 
@@ -91,7 +91,7 @@ public function rides(Carbon $from, Carbon $to, int $perPage, ?string $status = 
             'total'           => $total,
             'by_status'       => $byStatus,
             'completion_rate' => $total ? round($completed / $total * 100, 1) : 0,
-            'cancel_by'    => $cancelledBy,
+            'cancelled_by'    => $cancelledBy,
             'average_fare'    => round((clone $base)->where('status', 'completed')->avg('final_fare') ?? 0, 2),
         ],
         'list' => $list,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Enums\RideStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Driver;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Repositories\Eloquent\Admin\ReportRepository;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 class ReportController extends Controller
 {
@@ -123,7 +125,7 @@ private function range(Request $request): array
         'to'       => 'nullable|date|after_or_equal:from',
         'per_page' => 'nullable|integer|min:1|max:100',
         'page'     => 'nullable|integer|min:1',
-        'status'   => 'nullable|in:searching,accepted,arrived,in_progress,completed,cancelled',
+        'status' => ['nullable', Rule::enum(RideStatus::class)],
     ]);
 
     return [
